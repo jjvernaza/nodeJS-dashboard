@@ -7,11 +7,6 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const db = require('./config/db.config');
 
-// ✅ Sin secreto JWT seguro no se puede arrancar: cualquiera podría firmar tokens
-if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-  console.error('❌ JWT_SECRET no está definido o es demasiado corto (mínimo 32 caracteres). Revisa el archivo .env');
-  process.exit(1);
-}
 
 // ✅ Importar rutas
 const userRoutes = require('./routes/user.routes');
