@@ -11,7 +11,7 @@ exports.getAllTarifas = async (req, res) => {
         res.json(tarifas);
     } catch (error) {
         console.error('❌ Error al obtener tarifas:', error);
-        res.status(500).json({ message: 'Error al obtener tarifas', error: error.message });
+        res.status(500).json({ message: 'Error al obtener tarifas', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -26,7 +26,7 @@ exports.getTarifaById = async (req, res) => {
         res.json(tarifa);
     } catch (error) {
         console.error('❌ Error al obtener tarifa:', error);
-        res.status(500).json({ message: 'Error al obtener tarifa', error: error.message });
+        res.status(500).json({ message: 'Error al obtener tarifa', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -57,7 +57,7 @@ exports.createTarifa = async (req, res) => {
         });
     } catch (error) {
         console.error('❌ Error al crear tarifa:', error);
-        res.status(500).json({ message: 'Error al crear tarifa', error: error.message });
+        res.status(500).json({ message: 'Error al crear tarifa', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -95,7 +95,7 @@ exports.updateTarifa = async (req, res) => {
         });
     } catch (error) {
         console.error('❌ Error al actualizar tarifa:', error);
-        res.status(500).json({ message: 'Error al actualizar tarifa', error: error.message });
+        res.status(500).json({ message: 'Error al actualizar tarifa', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -125,7 +125,7 @@ exports.deleteTarifa = async (req, res) => {
         res.json({ message: 'Tarifa eliminada correctamente' });
     } catch (error) {
         console.error('❌ Error al eliminar tarifa:', error);
-        res.status(500).json({ message: 'Error al eliminar tarifa', error: error.message });
+        res.status(500).json({ message: 'Error al eliminar tarifa', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 }; // <- Aquí faltó cerrar la función correctamente
 
@@ -150,6 +150,6 @@ exports.getTarifaCliente = async (req, res) => {
         res.json(cliente.tarifa);
     } catch (error) {
         console.error("❌ Error al obtener tarifa del cliente:", error);
-        res.status(500).json({ message: "Error interno del servidor", error: error.message });
+        res.status(500).json({ message: "Error interno del servidor", error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };

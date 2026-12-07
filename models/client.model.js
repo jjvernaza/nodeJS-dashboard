@@ -23,7 +23,25 @@ const Cliente = sequelize.define('Cliente', {
             key: 'id'
         }
     },
-    FechaInstalacion: DataTypes.DATE,
+    FechaInstalacion: DataTypes.DATEONLY,
+    // Día del mes en que inicia cada periodo de cobro (por defecto el día de instalación)
+    dia_corte: {
+        type: DataTypes.TINYINT.UNSIGNED,
+        allowNull: true,
+        validate: { min: 1, max: 31 }
+    },
+    // Días para pagar cada periodo, contando el día de inicio como día 1
+    dias_plazo_pago: {
+        type: DataTypes.SMALLINT.UNSIGNED,
+        allowNull: false,
+        defaultValue: 35,
+        validate: { min: 1, max: 120 }
+    },
+    // Desde cuándo se cobra cuando el cliente no tiene pagos (NULL = fecha de instalación)
+    fecha_inicio_cobro: {
+        type: DataTypes.DATEONLY,
+        allowNull: true
+    },
     TipoServicioID: {         
         type: DataTypes.INTEGER,         
         references: {             

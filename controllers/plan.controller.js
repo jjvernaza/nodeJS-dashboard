@@ -9,7 +9,7 @@ exports.getAllPlanes = async (req, res) => {
         res.json(planes);
     } catch (error) {
         console.error('❌ Error al obtener planes:', error);
-        res.status(500).json({ message: 'Error al obtener planes', error: error.message });
+        res.status(500).json({ message: 'Error al obtener planes', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -24,7 +24,7 @@ exports.getPlanById = async (req, res) => {
         res.json(plan);
     } catch (error) {
         console.error('❌ Error al obtener plan:', error);
-        res.status(500).json({ message: 'Error al obtener plan', error: error.message });
+        res.status(500).json({ message: 'Error al obtener plan', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -56,7 +56,7 @@ exports.createPlan = async (req, res) => {
         });
     } catch (error) {
         console.error('❌ Error al crear plan:', error);
-        res.status(500).json({ message: 'Error al crear plan', error: error.message });
+        res.status(500).json({ message: 'Error al crear plan', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -95,7 +95,7 @@ exports.updatePlan = async (req, res) => {
         });
     } catch (error) {
         console.error('❌ Error al actualizar plan:', error);
-        res.status(500).json({ message: 'Error al actualizar plan', error: error.message });
+        res.status(500).json({ message: 'Error al actualizar plan', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -125,6 +125,6 @@ exports.deletePlan = async (req, res) => {
         res.json({ message: 'Plan eliminado correctamente' });
     } catch (error) {
         console.error('❌ Error al eliminar plan:', error);
-        res.status(500).json({ message: 'Error al eliminar plan', error: error.message });
+        res.status(500).json({ message: 'Error al eliminar plan', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };

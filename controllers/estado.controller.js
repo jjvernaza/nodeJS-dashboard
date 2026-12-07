@@ -17,7 +17,7 @@ exports.getAllEstados = async (req, res) => {
         console.error('❌ Error al obtener estados:', error);
         res.status(500).json({ 
             message: "Error al obtener estados", 
-            error: error.message
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
         });
     }
 };
@@ -35,7 +35,7 @@ exports.getEstadoById = async (req, res) => {
         console.error('❌ Error al obtener estado por ID:', error);
         res.status(500).json({ 
             message: "Error al obtener estado", 
-            error: error.message 
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined 
         });
     }
 };
@@ -76,7 +76,7 @@ exports.createEstado = async (req, res) => {
         console.error('❌ Error al crear estado:', error);
         res.status(500).json({ 
             message: "Error al crear estado", 
-            error: error.message 
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined 
         });
     }
 };
@@ -130,7 +130,7 @@ exports.updateEstado = async (req, res) => {
         console.error('❌ Error al actualizar estado:', error);
         res.status(500).json({ 
             message: "Error al actualizar estado", 
-            error: error.message
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
         });
     }
 };
@@ -165,7 +165,7 @@ exports.deleteEstado = async (req, res) => {
         console.error('❌ Error al eliminar estado:', error);
         res.status(500).json({ 
             message: "Error al eliminar estado", 
-            error: error.message 
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined 
         });
     }
 };

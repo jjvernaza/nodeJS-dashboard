@@ -9,7 +9,7 @@ exports.getAllSectores = async (req, res) => {
         res.json(sectores);
     } catch (error) {
         console.error('❌ Error al obtener sectores:', error);
-        res.status(500).json({ message: 'Error al obtener sectores', error: error.message });
+        res.status(500).json({ message: 'Error al obtener sectores', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -24,7 +24,7 @@ exports.getSectorById = async (req, res) => {
         res.json(sector);
     } catch (error) {
         console.error('❌ Error al obtener sector:', error);
-        res.status(500).json({ message: 'Error al obtener sector', error: error.message });
+        res.status(500).json({ message: 'Error al obtener sector', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -56,7 +56,7 @@ exports.createSector = async (req, res) => {
         });
     } catch (error) {
         console.error('❌ Error al crear sector:', error);
-        res.status(500).json({ message: 'Error al crear sector', error: error.message });
+        res.status(500).json({ message: 'Error al crear sector', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -95,7 +95,7 @@ exports.updateSector = async (req, res) => {
         });
     } catch (error) {
         console.error('❌ Error al actualizar sector:', error);
-        res.status(500).json({ message: 'Error al actualizar sector', error: error.message });
+        res.status(500).json({ message: 'Error al actualizar sector', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -125,6 +125,6 @@ exports.deleteSector = async (req, res) => {
         res.json({ message: 'Sector eliminado correctamente' });
     } catch (error) {
         console.error('❌ Error al eliminar sector:', error);
-        res.status(500).json({ message: 'Error al eliminar sector', error: error.message });
+        res.status(500).json({ message: 'Error al eliminar sector', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
