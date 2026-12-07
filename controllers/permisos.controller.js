@@ -11,7 +11,7 @@ exports.getAllPermisos = async (req, res) => {
         res.json(permisos);
     } catch (error) {
         console.error('❌ Error al obtener permisos:', error);
-        res.status(500).json({ message: 'Error al obtener permisos', error: error.message });
+        res.status(500).json({ message: 'Error al obtener permisos', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -26,7 +26,7 @@ exports.getPermisoById = async (req, res) => {
         res.json(permiso);
     } catch (error) {
         console.error('❌ Error al obtener permiso:', error);
-        res.status(500).json({ message: 'Error al obtener permiso', error: error.message });
+        res.status(500).json({ message: 'Error al obtener permiso', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -58,7 +58,7 @@ exports.createPermiso = async (req, res) => {
         });
     } catch (error) {
         console.error('❌ Error al crear permiso:', error);
-        res.status(500).json({ message: 'Error al crear permiso', error: error.message });
+        res.status(500).json({ message: 'Error al crear permiso', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -101,7 +101,7 @@ exports.updatePermiso = async (req, res) => {
         });
     } catch (error) {
         console.error('❌ Error al actualizar permiso:', error);
-        res.status(500).json({ message: 'Error al actualizar permiso', error: error.message });
+        res.status(500).json({ message: 'Error al actualizar permiso', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -131,6 +131,6 @@ exports.deletePermiso = async (req, res) => {
         res.json({ message: 'Permiso eliminado correctamente' });
     } catch (error) {
         console.error('❌ Error al eliminar permiso:', error);
-        res.status(500).json({ message: 'Error al eliminar permiso', error: error.message });
+        res.status(500).json({ message: 'Error al eliminar permiso', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };

@@ -22,14 +22,23 @@
   "license": "ISC",
   "dependencies": {
     "bcryptjs": "^2.4.3",
+    "cors": "^2.8.6",
     "dotenv": "^16.4.5",
     "exceljs": "^4.4.0",
     "express": "^4.21.1",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
     "moment": "^2.30.1",
     "mysql2": "^3.11.3",
     "sequelize": "^6.37.5",
     "xlsx": "^0.18.5"
+  },
+  "overrides": {
+    "buffer-equal-constant-time": "file:./vendor/buffer-equal-constant-time"
+  },
+  "engines": {
+    "node": ">=18"
   },
   "devDependencies": {
     "@types/jest": "^29.5.14",

@@ -50,6 +50,16 @@ router.get('/morosos',
     clientController.obtenerMorosos
 );
 
+/**
+ * GET /api/clientes/:id/estado-cuenta
+ * Meses vencidos, mes en curso y fecha límite de pago (plazo de 35 días)
+ * Requiere permiso: clientes.leer o pagos.leer
+ */
+router.get('/:id/estado-cuenta',
+    checkPermission(['clientes.leer', 'pagos.leer']),
+    clientController.getEstadoCuenta
+);
+
 // ============================================
 // CRUD DE CLIENTES
 // ============================================

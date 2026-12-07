@@ -1,0 +1,7 @@
+{
+  "name": "buffer-equal-constant-time",
+  "version": "1.0.2-vozip",
+  "description": "Comparación de buffers en tiempo constante (compatible con Node 26+)",
+  "main": "index.js",
+  "license": "BSD-3-Clause"
+}

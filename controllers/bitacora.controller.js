@@ -75,7 +75,7 @@ exports.getAllBitacora = async (req, res) => {
         console.error('❌ Error al obtener bitácora:', error);
         res.status(500).json({ 
             message: 'Error al obtener registros de bitácora', 
-            error: error.message 
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined 
         });
     }
 };
@@ -113,7 +113,7 @@ exports.getBitacoraByUsuario = async (req, res) => {
         console.error('❌ Error al obtener bitácora del usuario:', error);
         res.status(500).json({ 
             message: 'Error al obtener bitácora del usuario', 
-            error: error.message 
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined 
         });
     }
 };
@@ -217,7 +217,7 @@ exports.getEstadisticas = async (req, res) => {
         console.error('❌ Error al obtener estadísticas:', error);
         res.status(500).json({ 
             message: 'Error al obtener estadísticas', 
-            error: error.message 
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined 
         });
     }
 };
@@ -327,7 +327,7 @@ exports.exportarBitacora = async (req, res) => {
         console.error('❌ Error al exportar bitácora:', error);
         res.status(500).json({ 
             message: 'Error al exportar bitácora', 
-            error: error.message 
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined 
         });
     }
 };
@@ -349,7 +349,7 @@ exports.getModulos = async (req, res) => {
         console.error('❌ Error al obtener módulos:', error);
         res.status(500).json({ 
             message: 'Error al obtener módulos', 
-            error: error.message 
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined 
         });
     }
 };
@@ -371,7 +371,7 @@ exports.getAcciones = async (req, res) => {
         console.error('❌ Error al obtener acciones:', error);
         res.status(500).json({ 
             message: 'Error al obtener acciones', 
-            error: error.message 
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined 
         });
     }
 };
@@ -405,7 +405,7 @@ exports.limpiarRegistrosAntiguos = async (req, res) => {
         console.error('❌ Error al limpiar registros:', error);
         res.status(500).json({ 
             message: 'Error al limpiar registros', 
-            error: error.message 
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined 
         });
     }
 };

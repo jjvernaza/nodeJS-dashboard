@@ -8,7 +8,7 @@ exports.getAllMetodosPago = async (req, res) => {
         res.json(metodosPago);
     } catch (error) {
         console.error('❌ Error al obtener métodos de pago:', error);
-        res.status(500).json({ message: 'Error al obtener métodos de pago', error: error.message });
+        res.status(500).json({ message: 'Error al obtener métodos de pago', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -23,7 +23,7 @@ exports.getMetodoPagoById = async (req, res) => {
         res.json(metodoPago);
     } catch (error) {
         console.error('❌ Error al obtener método de pago:', error);
-        res.status(500).json({ message: 'Error al obtener método de pago', error: error.message });
+        res.status(500).json({ message: 'Error al obtener método de pago', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -52,7 +52,7 @@ exports.createMetodoPago = async (req, res) => {
         });
     } catch (error) {
         console.error('❌ Error al crear método de pago:', error);
-        res.status(500).json({ message: 'Error al crear método de pago', error: error.message });
+        res.status(500).json({ message: 'Error al crear método de pago', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -89,7 +89,7 @@ exports.updateMetodoPago = async (req, res) => {
         });
     } catch (error) {
         console.error('❌ Error al actualizar método de pago:', error);
-        res.status(500).json({ message: 'Error al actualizar método de pago', error: error.message });
+        res.status(500).json({ message: 'Error al actualizar método de pago', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -106,6 +106,6 @@ exports.deleteMetodoPago = async (req, res) => {
         res.json({ message: 'Método de pago eliminado correctamente' });
     } catch (error) {
         console.error('❌ Error al eliminar método de pago:', error);
-        res.status(500).json({ message: 'Error al eliminar método de pago', error: error.message });
+        res.status(500).json({ message: 'Error al eliminar método de pago', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };

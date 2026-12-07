@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 const { Op } = require('sequelize');
 const sequelize = require('../config/db.config');
 const User = require('../models/user.model');
@@ -7,10 +8,45 @@ const Estado = require('../models/estado.model');
 const UsuarioPermiso = require('../models/usuario_permiso.model');
 const Permiso = require('../models/permisos.model');
 const { registrarAuditoria } = require('../utils/auditoria.helper');
+const { errorInterno } = require('../utils/http.helper');
 
-// 🔐 Función para hashear contraseñas
+const BCRYPT_ROUNDS = 12;
+
+// 🔐 Hash seguro (bcrypt, con sal)
 function hashPassword(password) {
+    return bcrypt.hashSync(password, BCRYPT_ROUNDS);
+}
+
+// Hash antiguo (SHA-256 sin sal): solo se usa para validar contraseñas viejas
+function hashLegacy(password) {
     return crypto.createHash('sha256').update(password).digest('hex');
+}
+
+function esHashLegacy(hash) {
+    return typeof hash === 'string' && /^[a-f0-9]{64}$/i.test(hash);
+}
+
+/** Compara la contraseña con el hash guardado (bcrypt o SHA-256 antiguo). */
+function verificarPassword(password, hashGuardado) {
+    if (!hashGuardado) return false;
+    if (esHashLegacy(hashGuardado)) {
+        const a = Buffer.from(hashLegacy(password), 'hex');
+        const b = Buffer.from(hashGuardado, 'hex');
+        return a.length === b.length && crypto.timingSafeEqual(a, b);
+    }
+    return bcrypt.compareSync(password, hashGuardado);
+}
+
+/** Política mínima de contraseñas. Devuelve mensaje de error o null. */
+function validarPassword(password) {
+    if (typeof password !== 'string' || password.length < 8) {
+        return 'La contraseña debe tener al menos 8 caracteres.';
+    }
+    if (password.length > 72) return 'La contraseña no puede superar 72 caracteres.';
+    if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+        return 'La contraseña debe combinar letras y números.';
+    }
+    return null;
 }
 
 // ✅ Crear nuevo usuario
@@ -21,7 +57,10 @@ exports.createUser = async (req, res) => {
         if (!Cedula || !username || !Password) {
             return res.status(400).json({ message: "Cédula, usuario y contraseña son requeridos" });
         }
-        
+
+        const errorPassword = validarPassword(Password);
+        if (errorPassword) return res.status(400).json({ message: errorPassword });
+
         // Verificar si ya existe un usuario con el mismo username o cédula
         const existingUser = await User.findOne({ 
             where: { 
@@ -86,7 +125,7 @@ exports.createUser = async (req, res) => {
         });
     } catch (error) {
         console.error("❌ Error al crear usuario:", error);
-        res.status(500).json({ message: "Error al crear usuario", error: error.message });
+        res.status(500).json({ message: "Error al crear usuario", error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -95,7 +134,7 @@ exports.login = async (req, res) => {
     try {
         const { user, password } = req.body;
         
-        if (!user || !password) {
+        if (typeof user !== 'string' || typeof password !== 'string' || !user.trim() || !password) {
             return res.status(400).json({ message: 'Usuario y contraseña son requeridos' });
         }
         
@@ -110,18 +149,38 @@ exports.login = async (req, res) => {
             ]
         });
         
+        // Mismo mensaje si el usuario no existe o la contraseña es incorrecta:
+        // así no se puede averiguar qué usuarios existen.
+        const CREDENCIALES_INVALIDAS = { message: 'Usuario o contraseña incorrectos' };
+
         if (!userRecord) {
-            // ✅ Registrar intento fallido - usuario no encontrado
             await registrarAuditoria(
-                null, 
-                'AUTENTICACION', 
-                'LOGIN_FALLIDO', 
-                `Intento de login fallido - Usuario no encontrado: ${user}`, 
+                null,
+                'AUTENTICACION',
+                'LOGIN_FALLIDO',
+                `Intento de login fallido - Usuario no encontrado: ${String(user).slice(0, 50)}`,
                 req
             );
-            return res.status(404).json({ message: 'Usuario no encontrado' });
+            return res.status(401).json(CREDENCIALES_INVALIDAS);
         }
-        
+
+        // Verificar la contraseña ANTES de revelar el estado de la cuenta
+        if (!verificarPassword(password, userRecord.Password)) {
+            await registrarAuditoria(
+                userRecord.ID,
+                'AUTENTICACION',
+                'LOGIN_FALLIDO',
+                `Intento de login con contraseña incorrecta: ${userRecord.Nombre} ${userRecord.Apellidos}`,
+                req
+            );
+            return res.status(401).json(CREDENCIALES_INVALIDAS);
+        }
+
+        // Migración transparente: si la contraseña estaba en SHA-256, se re-guarda con bcrypt
+        if (esHashLegacy(userRecord.Password)) {
+            await userRecord.update({ Password: hashPassword(password) });
+        }
+
         // ✅ Verificar si el usuario está activo (case-insensitive)
         const estadoActual = userRecord.estado?.Estado?.toLowerCase() || '';
         console.log('👤 Intento de login:', {
@@ -144,21 +203,6 @@ exports.login = async (req, res) => {
                 message: 'Usuario inactivo o suspendido',
                 estadoActual: userRecord.estado?.Estado
             });
-        }
-        
-        const hashedInput = hashPassword(password);
-        
-        if (userRecord.Password !== hashedInput) {
-            // ✅ Registrar contraseña incorrecta
-            await registrarAuditoria(
-                userRecord.ID, 
-                'AUTENTICACION', 
-                'LOGIN_FALLIDO', 
-                `Intento de login con contraseña incorrecta: ${userRecord.Nombre} ${userRecord.Apellidos}`, 
-                req
-            );
-            console.log('❌ Login rechazado - Contraseña incorrecta');
-            return res.status(401).json({ message: 'Contraseña incorrecta' });
         }
         
         // ✅ Obtener los permisos del usuario
@@ -224,7 +268,7 @@ exports.login = async (req, res) => {
         });
     } catch (err) {
         console.error("❌ Error al iniciar sesión:", err);
-        res.status(500).json({ message: "Error al intentar iniciar sesión", error: err.message });
+        res.status(500).json({ message: "Error al intentar iniciar sesión", error: process.env.NODE_ENV === 'development' ? err.message : undefined });
     }
 };
 
@@ -247,7 +291,7 @@ exports.logout = async (req, res) => {
         res.json({ message: 'Sesión cerrada exitosamente' });
     } catch (error) {
         console.error('❌ Error al cerrar sesión:', error);
-        res.status(500).json({ message: 'Error al cerrar sesión', error: error.message });
+        res.status(500).json({ message: 'Error al cerrar sesión', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -268,7 +312,7 @@ exports.getAllUsers = async (req, res) => {
         res.json(users);
     } catch (error) {
         console.error("❌ Error al obtener usuarios:", error);
-        res.status(500).json({ message: "Error al obtener usuarios", error: error.message });
+        res.status(500).json({ message: "Error al obtener usuarios", error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -310,7 +354,7 @@ exports.getUserById = async (req, res) => {
         res.json(userData);
     } catch (error) {
         console.error("❌ Error al obtener usuario:", error);
-        res.status(500).json({ message: "Error al obtener usuario", error: error.message });
+        res.status(500).json({ message: "Error al obtener usuario", error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -355,6 +399,8 @@ exports.updateUser = async (req, res) => {
         
         // Solo actualiza la contraseña si se proporciona una nueva
         if (Password) {
+            const errorPassword = validarPassword(Password);
+            if (errorPassword) return res.status(400).json({ message: errorPassword });
             updateData.Password = hashPassword(Password);
         }
         
@@ -371,7 +417,7 @@ exports.updateUser = async (req, res) => {
         });
     } catch (error) {
         console.error("❌ Error al actualizar usuario:", error);
-        res.status(500).json({ message: "Error al actualizar usuario", error: error.message });
+        res.status(500).json({ message: "Error al actualizar usuario", error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -381,19 +427,28 @@ exports.changePassword = async (req, res) => {
         const { id } = req.params;
         const { currentPassword, newPassword } = req.body;
         
+        // Solo puedes cambiar tu propia contraseña (para otros: usuarios.actualizar)
+        const esPropia = String(req.user.id) === String(id);
+        const puedeEditarOtros = (req.user.permisos || []).includes('usuarios.actualizar');
+        if (!esPropia && !puedeEditarOtros) {
+            return res.status(403).json({ message: "Solo puedes cambiar tu propia contraseña" });
+        }
+
         if (!currentPassword || !newPassword) {
             return res.status(400).json({ message: "Se requieren la contraseña actual y la nueva" });
         }
-        
+
+        const errorPassword = validarPassword(newPassword);
+        if (errorPassword) return res.status(400).json({ message: errorPassword });
+
         const user = await User.findByPk(id);
-        
+
         if (!user) {
             return res.status(404).json({ message: "Usuario no encontrado" });
         }
-        
+
         // Verificar la contraseña actual
-        const hashedCurrent = hashPassword(currentPassword);
-        if (user.Password !== hashedCurrent) {
+        if (!verificarPassword(currentPassword, user.Password)) {
             return res.status(401).json({ message: "Contraseña actual incorrecta" });
         }
         
@@ -407,7 +462,7 @@ exports.changePassword = async (req, res) => {
         res.json({ message: "Contraseña actualizada correctamente" });
     } catch (error) {
         console.error("❌ Error al cambiar contraseña:", error);
-        res.status(500).json({ message: "Error al cambiar contraseña", error: error.message });
+        res.status(500).json({ message: "Error al cambiar contraseña", error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -416,12 +471,16 @@ exports.deleteUser = async (req, res) => {
     try {
         const { id } = req.params;
         
+        if (String(req.user.id) === String(id)) {
+            return res.status(400).json({ message: "No puedes eliminar tu propio usuario" });
+        }
+
         const user = await User.findByPk(id);
-        
+
         if (!user) {
             return res.status(404).json({ message: "Usuario no encontrado" });
         }
-        
+
         // En lugar de eliminar físicamente, opcionalmente puedes desactivar el usuario
         // await user.update({ estado_id: 4 }); // 4 es "inactivo"
         
@@ -431,7 +490,7 @@ exports.deleteUser = async (req, res) => {
         res.json({ message: "Usuario eliminado correctamente" });
     } catch (error) {
         console.error("❌ Error al eliminar usuario:", error);
-        res.status(500).json({ message: "Error al eliminar usuario", error: error.message });
+        res.status(500).json({ message: "Error al eliminar usuario", error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 

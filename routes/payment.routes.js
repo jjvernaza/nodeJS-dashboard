@@ -66,6 +66,16 @@ router.get('/ingresos-mensuales',
 );
 
 /**
+ * GET /api/pagos/ingresos-esperados?anio=2026
+ * Ingresos esperados por mes (tarifas de clientes que generan cobro)
+ * Requiere permiso: pagos.ver_ingresos o dashboard.ingresos
+ */
+router.get('/ingresos-esperados',
+    checkPermission(['pagos.ver_ingresos', 'dashboard.ingresos', 'dashboard.ver']),
+    paymentController.getIngresosEsperados
+);
+
+/**
  * GET /api/pagos/reporte-clientes-pagos
  * Generar reporte de clientes con sus pagos
  * Requiere permiso: pagos.generar_reportes
@@ -93,10 +103,12 @@ router.get('/reporte-clientes-pagos',
 router.post('/add', 
     checkPermission(['pagos.crear']),
     auditMiddleware('PAGOS', (req, data) => {
-        const monto = req.body.Monto || 0;
+        const pagos = data?.payments || [];
+        const periodos = pagos.map(p => `${p.Mes} ${p.Ano}`).join(', ') || `${req.body.Mes} ${req.body.Ano}`;
+        const monto = pagos[0]?.Monto ?? req.body.Monto ?? 0;
         const clienteID = req.body.ClienteID || 'Desconocido';
-        const metodoPago = req.body.MetodoPagoID || '';
-        return `Pago registrado: $${monto} - Cliente ID: ${clienteID} (Método: ${metodoPago})`;
+        const metodoPago = req.body.Metodo_de_PagoID || '';
+        return `Pago registrado: $${monto} x ${pagos.length || 1} (${periodos}) - Cliente ID: ${clienteID} (Método: ${metodoPago})`;
     }),
     paymentController.addPayment
 );

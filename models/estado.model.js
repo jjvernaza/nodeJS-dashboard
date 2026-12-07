@@ -19,6 +19,18 @@ const Estado = sequelize.define('Estado', {
     validate: {
       is: /^#[0-9A-F]{6}$/i // Validar formato hexadecimal
     }
+  },
+  // 1 = los clientes en este estado deben pagar mensualmente (aparecen en morosos)
+  genera_cobro: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: false
+  },
+  // 1 = no paga (convenio): no se le pueden registrar pagos
+  exento_pago: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: false
   }
 }, {
   tableName: 'Estados',

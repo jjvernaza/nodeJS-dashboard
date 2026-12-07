@@ -1,12 +1,19 @@
+// ✅ Cargar variables del archivo .env antes que cualquier otro módulo
+require('dotenv').config();
+
 const express = require('express');
 const cors = require('cors');
-const dotenv = require('dotenv');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 const db = require('./config/db.config');
 
-// ✅ Cargar variables del archivo .env
-dotenv.config();
+// ✅ Sin secreto JWT seguro no se puede arrancar: cualquiera podría firmar tokens
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+  console.error('❌ JWT_SECRET no está definido o es demasiado corto (mínimo 32 caracteres). Revisa el archivo .env');
+  process.exit(1);
+}
 
-// ✅ Importar rutas existentes
+// ✅ Importar rutas
 const userRoutes = require('./routes/user.routes');
 const clientRoutes = require('./routes/client.routes');
 const paymentRoutes = require('./routes/payment.routes');
@@ -18,123 +25,110 @@ const tarifaRoutes = require('./routes/tarifa.routes');
 const permisosRoutes = require('./routes/permisos.routes');
 const usuarioPermisoRoutes = require('./routes/usuario_permiso.routes');
 const metodoPagoRoutes = require('./routes/metodo_pago.routes');
-
-// ✅ NUEVO: Importar rutas de bitácora
 const bitacoraRoutes = require('./routes/bitacora.routes');
 
-// ✅ Inicializar app de Express
 const app = express();
+const isProduction = process.env.NODE_ENV === 'production';
 
-// ✅ Configurar CORS para permitir solicitudes desde el frontend Angular
+// Detrás de un proxy (Hostinger / nginx) para obtener la IP real del cliente
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+
+// ✅ Cabeceras de seguridad (es una API JSON: sin CSP de páginas)
+app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+
+// ✅ CORS: orígenes permitidos configurables con CORS_ORIGINS (separados por coma)
+const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:4200,https://ictlatam.com,https://www.ictlatam.com')
+  .split(',').map(o => o.trim()).filter(Boolean);
+
 app.use(cors({
-  origin: ['http://localhost:4200', 'https://ictlatam.com'],
+  origin: (origin, callback) => {
+    // Peticiones sin origen (curl, apps de servidor) o de un origen permitido
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(null, false);
+  },
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization'],
+  exposedHeaders: ['Content-Disposition'],
   credentials: true
 }));
 
-// ✅ Middleware para parsear JSON
-app.use(express.json());
+// ✅ Limitar el tamaño del cuerpo de las peticiones
+app.use(express.json({ limit: '200kb' }));
 
-// ✅ Conectar a la base de datos con Sequelize
+// ✅ Límite general de peticiones por IP
+app.use('/api', rateLimit({
+  windowMs: 60 * 1000,
+  limit: 300,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { message: 'Demasiadas peticiones. Intenta de nuevo en un minuto.' }
+}));
+
+// ✅ Límite estricto para el login (fuerza bruta de contraseñas)
+app.use('/api/users/login', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { message: 'Demasiados intentos de inicio de sesión. Espera 15 minutos e intenta de nuevo.' }
+}));
+
+// ✅ Conectar a la base de datos.
+// No se usa sync({ alter }) para no modificar el esquema de producción automáticamente:
+// los cambios de estructura van en database/migrations/*.sql
 db.authenticate()
-  .then(() => {
-    console.log('✅ Conectado a la base de datos');
-    return db.sync(); // Sincroniza modelos
-  })
-  .then(() => console.log('✅ Tablas sincronizadas'))
-  .catch(err => console.error('❌ Error en la conexión a la base de datos:', err));
+  .then(() => console.log('✅ Conectado a la base de datos'))
+  .catch(err => console.error('❌ Error en la conexión a la base de datos:', err.message));
 
 // ========================================
 // RUTAS DE LA API
 // ========================================
-
-// ✅ Rutas de autenticación y usuarios
 app.use('/api/users', userRoutes);
-
-// ✅ Rutas de clientes
 app.use('/api/clientes', clientRoutes);
-
-// ✅ Rutas de pagos
 app.use('/api/pagos', paymentRoutes);
-
-// ✅ Rutas de servicios
 app.use('/api/servicios', serviceRoutes);
-
-// ✅ Rutas de estados
 app.use('/api/estados', estadoRoutes);
-
-// ✅ Rutas de planes
 app.use('/api/planes', planRoutes);
-
-// ✅ Rutas de sectores
 app.use('/api/sectores', sectorRoutes);
-
-// ✅ Rutas de tarifas
 app.use('/api/tarifas', tarifaRoutes);
-
-// ✅ Rutas de permisos
 app.use('/api/permisos', permisosRoutes);
-
-// ✅ Rutas de usuario-permisos
 app.use('/api/usuario-permisos', usuarioPermisoRoutes);
-
-// ✅ Rutas de métodos de pago
 app.use('/api/metodos-pago', metodoPagoRoutes);
-
-// ✅ NUEVO: Rutas de bitácora
 app.use('/api/bitacora', bitacoraRoutes);
 
-// ========================================
-// RUTAS DE PRUEBA Y STATUS
-// ========================================
-
-// ✅ Ruta protegida de prueba con middleware JWT
-const authMiddleware = require('./middlewares/auth.middleware');
-app.get('/api/secure', authMiddleware, (req, res) => {
-  res.json({ message: `Hola usuario autenticado, tu ID es ${req.user.id}` });
-});
-
-// ✅ Ruta para comprobar estado del servidor
+// ✅ Estado del servidor
 app.get('/api/status', (req, res) => {
-  res.json({
-    status: 'online',
-    message: 'Servidor funcionando correctamente',
-    timestamp: new Date(),
-    version: '2.0.0'
-  });
+  res.json({ status: 'online', timestamp: new Date(), version: '2.1.0' });
 });
 
 // ========================================
-// MIDDLEWARE DE MANEJO DE ERRORES
+// MANEJO DE ERRORES
 // ========================================
-
-// ✅ Middleware para manejar errores 404
-app.use((req, res, next) => {
-  res.status(404).json({ 
-    message: 'Ruta no encontrada',
-    path: req.originalUrl,
-    method: req.method
-  });
+app.use((req, res) => {
+  res.status(404).json({ message: 'Ruta no encontrada' });
 });
 
-// ✅ Middleware para manejar errores generales
 app.use((err, req, res, next) => {
+  // JSON mal formado o cuerpo demasiado grande
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ message: 'El cuerpo de la petición no es un JSON válido' });
+  }
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ message: 'La petición es demasiado grande' });
+  }
   console.error('❌ Error de servidor:', err);
   res.status(500).json({
     message: 'Error interno del servidor',
-    error: process.env.NODE_ENV === 'development' ? err.message : 'Detalles ocultos en producción'
+    ...(isProduction ? {} : { error: err.message })
   });
 });
 
 // ========================================
 // LEVANTAR SERVIDOR
 // ========================================
-
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`🚀 Servidor corriendo en el puerto ${PORT}`);
-  console.log(`📡 API disponible en: http://localhost:${PORT}/api`);
-  console.log(`📊 Bitácora disponible en: http://localhost:${PORT}/api/bitacora`);
-  console.log(`🔒 Modo: ${process.env.NODE_ENV || 'development'}`);
+  console.log(`🚀 Servidor corriendo en el puerto ${PORT} (${process.env.NODE_ENV || 'development'})`);
 });

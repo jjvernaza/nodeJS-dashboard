@@ -22,7 +22,7 @@ exports.getAllUsuarioPermisos = async (req, res) => {
         res.json(usuarioPermisos);
     } catch (error) {
         console.error('❌ Error al obtener permisos de usuario:', error);
-        res.status(500).json({ message: 'Error al obtener permisos de usuario', error: error.message });
+        res.status(500).json({ message: 'Error al obtener permisos de usuario', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -50,7 +50,7 @@ exports.getPermisosByUsuario = async (req, res) => {
         res.json(permisos);
     } catch (error) {
         console.error('❌ Error al obtener permisos del usuario:', error);
-        res.status(500).json({ message: 'Error al obtener permisos del usuario', error: error.message });
+        res.status(500).json({ message: 'Error al obtener permisos del usuario', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -78,7 +78,7 @@ exports.getUsuariosByPermiso = async (req, res) => {
         res.json(usuarios);
     } catch (error) {
         console.error('❌ Error al obtener usuarios con permiso:', error);
-        res.status(500).json({ message: 'Error al obtener usuarios con permiso', error: error.message });
+        res.status(500).json({ message: 'Error al obtener usuarios con permiso', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -131,7 +131,7 @@ exports.assignPermiso = async (req, res) => {
         });
     } catch (error) {
         console.error('❌ Error al asignar permiso:', error);
-        res.status(500).json({ message: 'Error al asignar permiso', error: error.message });
+        res.status(500).json({ message: 'Error al asignar permiso', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -148,7 +148,7 @@ exports.revokePermiso = async (req, res) => {
         res.json({ message: 'Permiso revocado correctamente' });
     } catch (error) {
         console.error('❌ Error al revocar permiso:', error);
-        res.status(500).json({ message: 'Error al revocar permiso', error: error.message });
+        res.status(500).json({ message: 'Error al revocar permiso', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
 
@@ -171,6 +171,6 @@ exports.revokePermisoUsuario = async (req, res) => {
         res.json({ message: 'Permiso revocado correctamente del usuario' });
     } catch (error) {
         console.error('❌ Error al revocar permiso del usuario:', error);
-        res.status(500).json({ message: 'Error al revocar permiso del usuario', error: error.message });
+        res.status(500).json({ message: 'Error al revocar permiso del usuario', error: process.env.NODE_ENV === 'development' ? error.message : undefined });
     }
 };
