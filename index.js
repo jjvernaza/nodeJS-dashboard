@@ -30,6 +30,8 @@ const permisosRoutes = require('./routes/permisos.routes');
 const usuarioPermisoRoutes = require('./routes/usuario_permiso.routes');
 const metodoPagoRoutes = require('./routes/metodo_pago.routes');
 const bitacoraRoutes = require('./routes/bitacora.routes');
+const parametrosRoutes = require('./routes/parametros.routes');
+const parametros = require('./utils/parametros');
 
 const app = express();
 const isProduction = process.env.NODE_ENV === 'production';
@@ -89,7 +91,11 @@ db.authenticate()
 // ========================================
 // RUTAS DE LA API
 // ========================================
+// Parámetros editables (plazo de pago, fecha mínima de cobro...): se refrescan como máximo cada minuto
+app.use('/api', (req, res, next) => { parametros.asegurar().then(() => next(), () => next()); });
+
 app.use('/api/users', userRoutes);
+app.use('/api/parametros', parametrosRoutes);
 app.use('/api/clientes', clientRoutes);
 app.use('/api/pagos', paymentRoutes);
 app.use('/api/servicios', serviceRoutes);

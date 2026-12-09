@@ -8,7 +8,7 @@ const Plan = require('../models/plan_mb.model');
 const Sector = require('../models/sector.model');
 const Tarifa = require('../models/tarifa.model');
 const XLSX = require('xlsx');
-const { calcularEstadoCuenta, aFechaLocal, formatoISO } = require('../utils/cobro.helper');
+const { calcularEstadoCuenta, aFechaLocal, formatoISO, plazoPorDefecto } = require('../utils/cobro.helper');
 const { errorInterno } = require('../utils/http.helper');
 
 // Campos que el frontend puede escribir en un cliente (evita que se envíen ID u otros)
@@ -286,7 +286,7 @@ exports.addCliente = async (req, res) => {
 
     // Por defecto el día de corte es el día de instalación
     if (!datos.dia_corte) datos.dia_corte = aFechaLocal(datos.FechaInstalacion).getDate();
-    if (!datos.dias_plazo_pago) datos.dias_plazo_pago = 35;
+    if (!datos.dias_plazo_pago) datos.dias_plazo_pago = plazoPorDefecto();
     if (!datos.fecha_inicio_cobro) datos.fecha_inicio_cobro = datos.FechaInstalacion;
 
     const nuevoCliente = await Cliente.create(datos);

@@ -17,9 +17,12 @@ const MESES = [
   'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'
 ];
 
+const parametros = require('./parametros');
+
+// Valores editables en Parametrización (tabla parametros); 35 días y 2024-01-01 por defecto
 const PLAZO_PAGO_DEFAULT = 35;
-// Antes de esta fecha no se cobra deuda (regla que ya usaba el sistema)
-const INICIO_COBRO_MINIMO = '2024-01-01';
+const plazoPorDefecto = () => parametros.obtenerEntero('cobro.dias_plazo_pago');
+const inicioCobroMinimo = () => parametros.obtener('cobro.fecha_inicio_minima');
 
 /** Devuelve el número de mes (1-12) o null si el texto no es un mes válido. */
 function numeroMes(mes) {
@@ -87,7 +90,7 @@ function diaCorteCliente(cliente) {
 
 function plazoCliente(cliente) {
   const p = Number(cliente.dias_plazo_pago);
-  return p > 0 ? p : PLAZO_PAGO_DEFAULT;
+  return p > 0 ? p : plazoPorDefecto();
 }
 
 /** Fecha en que empieza el periodo (ano, mes) para un día de corte. */
@@ -106,7 +109,7 @@ function primerPeriodoCobrable(cliente) {
   const base = aFechaLocal(cliente.fecha_inicio_cobro)
     || aFechaLocal(cliente.FechaInstalacion);
   if (!base) return null;
-  const minimo = aFechaLocal(INICIO_COBRO_MINIMO);
+  const minimo = aFechaLocal(inicioCobroMinimo());
   const desde = base < minimo ? minimo : base;
   return { ano: desde.getFullYear(), mes: desde.getMonth() + 1 };
 }
@@ -223,6 +226,7 @@ function describirPeriodo(ano, mes, diaCorte, plazo, tarifa, hoy) {
 module.exports = {
   MESES,
   PLAZO_PAGO_DEFAULT,
+  plazoPorDefecto,
   numeroMes,
   normalizarMes,
   aFechaLocal,
